@@ -67,4 +67,33 @@ datatimes = with(dat, sort(unique(stop*d))[-1])
 
 stopifnot(all.equal(times, datatimes))
 
+# regression tests for issue #14: missing values and unrelated columns in qgcomp.cox.boot
+dat_unrel <- dat
+dat_unrel$z <- c(NA, dat$z[-1])
+dat_unrel$u_list <- I(as.list(seq_len(N)))
+dat_unrel$u_list[1] <- NA
+dat_unrel$w <- runif(N)
+suppressWarnings(
+  obj_unrel <- qgcomp.cox.boot(f, expnms = expnms, data = dat_unrel, weights = w, B = 2, MCsize = 50, parallel = FALSE)
+)
+stopifnot(inherits(obj_unrel, "survqgcompfit"))
+
+dat_wmiss <- dat
+dat_wmiss$w <- runif(N)
+dat_wmiss$w[1:5] <- NA
+err_wmiss <- tryCatch(
+  qgcomp.cox.boot(f, expnms = expnms, data = dat_wmiss, weights = w, B = 2, MCsize = 50, parallel = FALSE),
+  error = function(e) e
+)
+stopifnot(inherits(err_wmiss, "error"))
+stopifnot(grepl("missing values are present in model variables", conditionMessage(err_wmiss), fixed = TRUE))
+
+qdat_wmiss <- quantize(dat_wmiss, expnms = expnms)$data
+err_msm <- tryCatch(
+  coxmsm_fit(f, qdat_wmiss, intvals = 0:3, expnms = expnms, weights = w, MCsize = 50),
+  error = function(e) e
+)
+stopifnot(inherits(err_msm, "error"))
+stopifnot(grepl("complete case data", conditionMessage(err_msm), fixed = TRUE))
+
 cat("done")
