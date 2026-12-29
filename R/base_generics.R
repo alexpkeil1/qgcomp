@@ -348,6 +348,7 @@ summary.qgcompfit <- function(object, ...){
                    and check results thoroughly with simulated data to ensure it works."))
   }
   if(!object$hasintercept) rnm = paste0('psi', seq_len(length(coef(object))))
+  if(testtype=="t") object$zstat = object$tstat # t statistics are stored as tstat
   plab = ifelse(testtype=="Z", "Pr(>|z|)", "Pr(>|t|)")
   if(is.null(dim(object$ci.coef))){
     pdat <- cbind(Estimate=coef(object), "Std. Error"=sqrt(object$var.coef), "Lower CI"=object$ci.coef[1], "Upper CI"=object$ci.coef[2], "test"=object$zstat, "pval"=object$pval)

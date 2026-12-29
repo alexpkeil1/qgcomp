@@ -329,8 +329,8 @@ split_data <- function(data,  cluster=NULL, prop.train=0.4){
 .split.iid.data <- function(data, prop.train=0.4){
   trainidx <- sort(sample(seq_len(nrow(data)), round(nrow(data)*prop.train)))
   valididx <- setdiff(seq_len(nrow(data)),trainidx)
-  traindata <- data[trainidx,]
-  validdata <- data[valididx,]
+  traindata <- data[trainidx, , drop=FALSE]
+  validdata <- data[valididx, , drop=FALSE]
   list(
     trainidx = trainidx,
     valididx = valididx,
@@ -345,8 +345,8 @@ split_data <- function(data,  cluster=NULL, prop.train=0.4){
   trainclust = clustids[sample.int(length(clustids), round(length(clustids)*prop.train))]
   trainidx = which(data[[cluster]] %in% trainclust)
   valididx <- setdiff(seq_len(nrow(data)),trainidx)
-  traindata <- data[trainidx,]
-  validdata <- data[valididx,]
+  traindata <- data[trainidx, , drop=FALSE]
+  validdata <- data[valididx, , drop=FALSE]
   list(
     trainidx = trainidx,
     valididx = valididx,
