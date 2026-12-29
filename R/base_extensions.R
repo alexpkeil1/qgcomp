@@ -96,7 +96,7 @@ tidy.qgcompfit <- function (x,
   if(exponentiate){
     ret$estimate = exp(ret$estimate)
     ll = exp(ll)
-    ul = exp(ll)
+    ul = exp(ul)
   }
   z = x$coef/sqrt(x$var.coef)
   ret <- within(ret, {

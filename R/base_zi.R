@@ -137,10 +137,7 @@ zimsm_fit <- function(
       pmf0  = predict(fit, newdata = newdata, type="zero")
       if(fit$dist=="poisson") newY = rbinom(MCsize, 1, 1-pmf0)*rpois(n=MCsize, lambda=pmfg0)
       if(fit$dist=="negbin") newY = rbinom(MCsize, 1, 1-pmf0)*rnbinom(n=MCsize, size=fit$theta, mu=pmfg0)
-      if(fit$dist=="geometric"){
-        pg0 = predict(fit, newdata = newdata, type="prob")
-        newY = rbinom(MCsize, 1, 1-pmf0)*rgeom(n=MCsize, prob=pg0) 
-      }
+      if(fit$dist=="geometric") newY = rbinom(MCsize, 1, 1-pmf0)*rnbinom(n=MCsize, size=1, mu=pmfg0)
     }
     if(msmcontrol$predmethod=="catprobs"){
       classprob = suppressWarnings(predict(fit, newdata = newdata, type="prob"))

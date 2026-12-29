@@ -83,6 +83,16 @@ qgcomp.survcurve.boot <- function(x, ...){
 }
 
 
+# Make survival::Surv visible to a user's formula, even if the survival package
+# is not attached. The formula environment is preserved as the parent, so user
+# objects referenced in the formula are still found.
+.with_surv <- function(f){
+  env <- new.env(parent = environment(f))
+  assign("Surv", survival::Surv, envir = env)
+  environment(f) <- env
+  f
+}
+
 coxmsm_fit <- function(
   f, qdata, intvals, expnms, main=TRUE, degree=1, id=NULL, weights, cluster=NULL, MCsize=10000, ...){
   #' @title Marginal structural Cox model (MSM) fitting within quantile g-computation
@@ -151,20 +161,26 @@ coxmsm_fit <- function(
 
   nobs = nrow(qdata)
   thecall <- match.call(expand.dots = FALSE)
-  names(thecall) <- gsub("f", "formula", names(thecall))
-  names(thecall) <- gsub("qdata", "data", names(thecall))
+  names(thecall) <- gsub("^f$", "formula", names(thecall))
+  names(thecall) <- gsub("^qdata$", "data", names(thecall))
   m <- match(c("formula", "data", "weights", "offset"), names(thecall), 0L)
   #m <- match(c("f", "data", "weights", "offset"), names(thecall), 0L)
   hasweights = ("weights" %in% names(thecall))
   thecall <- thecall[c(1L, m)]
   thecall$drop.unused.levels <- TRUE
+  thecall$na.action <- identity
+  thecall$formula <- .with_surv(newform)
   
   thecall[[1L]] <- quote(stats::model.frame)
   thecalle <- eval(thecall, parent.frame())
   if(hasweights){
     qdata$weights <- as.vector(model.weights(thecalle))
   } else qdata$weights = rep(1, nobs)
-
+  
+  if (nrow(stats::na.omit(thecalle)) != nobs || (!is.null(id) && anyNA(qdata[, id, drop = TRUE]))) {
+    stop("You have missing data. qgcomp.cox.boot only works on complete case data. Observations with missing values of outcomes, exposures or covariates should be removed from the dataset prior to fitting.")
+  }
+  
   if(is.null(id)) {
     id = "id__"
     qdata$id__ = seq_len(dim(qdata)[1])
@@ -176,7 +192,7 @@ coxmsm_fit <- function(
                ...)
   if(nrow(qdata) != length(fit$linear.predictors)){
     cat("nobs:", nobs)
-    cat("; n preds:", length(predmat[[1]]))
+    cat("; n preds:", length(fit$linear.predictors))
     stop("You have missing data. qgcomp.cox.boot only works 
              on complete case data. Observations with missing 
              values of outcomes, exposures or covariates should be removed 
@@ -570,14 +586,15 @@ qgcomp.cox.boot <- function(f, data, expnms=NULL, q=4, breaks=NULL,
 
   nobs = nrow(data)
   origcall <- thecall <- match.call(expand.dots = FALSE)
-  names(thecall) <- gsub("f", "formula", names(thecall))
-  m <- match(c("f", "data", "weights", "offset", "cluster"), names(thecall), 0L)
+  names(thecall) <- gsub("^f$", "formula", names(thecall))
+  m <- match(c("formula", "data", "weights", "offset", "cluster"), names(thecall), 0L)
   #m <- match(c("f", "data", "weights", "offset"), names(thecall), 0L)
   hasweights = ("weights" %in% names(thecall))
   hascluster = ("cluster" %in% names(thecall))
   thecall <- thecall[c(1L, m)]
   thecall$drop.unused.levels <- TRUE
   thecall$na.action <- identity
+  thecall$formula <- .with_surv(newform)
   
   thecall[[1L]] <- quote(stats::model.frame)
   thecalle <- eval(thecall, parent.frame())
@@ -587,7 +604,10 @@ qgcomp.cox.boot <- function(f, data, expnms=NULL, q=4, breaks=NULL,
   if(hasweights){
     data$weights <- as.vector(model.weights(thecalle))
   } else data$weights = rep(1, nobs)
-
+  if (nrow(stats::na.omit(thecalle)) != nobs || (!is.null(id) && anyNA(data[, id, drop = TRUE]))) {
+    stop("qgcomp.cox.boot error: missing values are present in model variables. Please use complete-case data only on this function to ensure that all calculations are performed correctly.")
+  }
+  
   if (is.null(expnms)) {
     message("Including all model terms as exposures of interest")
   
@@ -633,7 +653,8 @@ qgcomp.cox.boot <- function(f, data, expnms=NULL, q=4, breaks=NULL,
   if(dim(qdata)[1]>MCsize) MCsize = dim(qdata)[1]
   ###
   environment(newform) <- list2env(list(qdata=qdata))
-  mf = model.frame(newform, qdata)
+  mf = model.frame(newform, qdata, weights = weights, na.action = stats::na.omit)
+  #mf = stats::model.frame(newform, qdata, weights = weights, na.action = stats::na.omit)
   if (nrow(mf) != nrow(qdata)) stop("qgcomp.cox.boot error: missing values are present in model variables. Please use complete-case data only on this function to ensure that all calculations are performed correctly.")
   msmfit <- coxmsm_fit(newform, qdata, intvals, expnms, main=TRUE,degree=degree, 
                        weights=weights,
@@ -849,6 +870,7 @@ qgcomp.cch.noboot <- function(f, data, subcoh=NULL, id=NULL, cohort.size=NULL, e
              0L)
   hasweights = ifelse("weights" %in% names(thecall), TRUE, 
                       FALSE)
+  if (hasweights) stop("qgcomp.cch.noboot does not support `weights` (survival::cch has no weights argument)")
   thecall <- thecall[c(1L, m)]
   thecall$drop.unused.levels <- TRUE
   thecall[[1L]] <- quote(stats::model.frame)

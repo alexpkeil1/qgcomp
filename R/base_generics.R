@@ -347,6 +347,7 @@ summary.qgcompfit <- function(object, ...){
     warning(paste0("The ", fam, " distribution has not been tested with qgcomp! Please use with extreme caution
                    and check results thoroughly with simulated data to ensure it works."))
   }
+  if(!object$hasintercept) rnm = paste0('psi', seq_len(length(coef(object))))
   plab = ifelse(testtype=="Z", "Pr(>|z|)", "Pr(>|t|)")
   if(is.null(dim(object$ci.coef))){
     pdat <- cbind(Estimate=coef(object), "Std. Error"=sqrt(object$var.coef), "Lower CI"=object$ci.coef[1], "Upper CI"=object$ci.coef[2], "test"=object$zstat, "pval"=object$pval)
@@ -405,8 +406,13 @@ predict.qgcompfit <- function(object, expnms=NULL, newdata=NULL, type="response"
   }
   if(!is.null(newdata)){
     if(is.null(expnms[1])) expnms = object$expnms # testing
-    newqdata <- quantize(newdata, expnms, q=NULL, object$breaks)$data
-    pred <- predict(object$fit, newdata=newqdata, type=type, ...) 
+    if(inherits(object, "eeqgcompfit")){
+      # predict.eefit does its own quantizing: don't do it twice
+      pred <- predict(object$fit, expnms=expnms, newdata=newdata, type=type, ...)
+    } else{
+      newqdata <- quantize(newdata, expnms, q=NULL, object$breaks)$data
+      pred <- predict(object$fit, newdata=newqdata, type=type, ...)
+    }
   }
   return(pred)
 }
@@ -426,9 +432,11 @@ predict.eefit <- function(object, expnms=NULL, newdata=NULL, type=c("response", 
   }
   if(!is.null(newdata)){
     if(is.null(expnms[1])) expnms = object$expnms # testing
-    newqdata <- quantize(newdata, expnms, q=NULL, object$breaks)$data
-    X = model.matrix(object$formula, newqdata)
-    pred <- afun(object$X %*% object$est)
+    newqdata <- newdata
+    # breaks is NULL if the exposures were not quantized when fitting
+    if(!is.null(object$breaks)) newqdata <- quantize(newdata, expnms, q=NULL, object$breaks)$data
+    X = model.matrix(delete.response(terms(object$formula)), newqdata)
+    pred <- afun(X %*% object$est)
   }
   return(pred)
 }

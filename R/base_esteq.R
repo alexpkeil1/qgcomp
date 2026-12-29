@@ -630,7 +630,9 @@ qgcomp.glm.ee <- function(
                           sub("^1", "", paste(paste0("mixture^", seq_len(degree)), collapse="+"), fixed=TRUE)
                     ))
   
-  fit = list(formula = newform, est=allest[condidx], vcov=fullcovmat[condidx,condidx], family=family, type="conditional")
+  # needed by predict.eefit; NULL breaks means exposures were not quantized
+  fitbreaks = if (!is.null(q) || !is.null(breaks)) br else NULL
+  fit = list(expnms=expnms, breaks=fitbreaks, formula = newform, est=allest[condidx], vcov=fullcovmat[condidx,condidx], family=family, type="conditional")
   msmfit = list(formula = msmf, est=allest[msmidx], vcov=fullcovmat[msmidx,msmidx], family=msmfamily, type="msm")
   if(includeX){
     fit$X = X

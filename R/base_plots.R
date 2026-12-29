@@ -100,8 +100,8 @@
   # plot actual risk or odds bounds
   pwbdat = pointwisebound.boot(x, alpha=alpha, pointwiseref=pointwiseref)
   py = (pwbdat$ey) # e(Y) 
-  ll = py*(pwbdat$ll.rr)
-  ul = py*(pwbdat$ul.rr)
+  ll = py[pointwiseref]*(pwbdat$ll.rr) # rr is already relative to the reference
+  ul = py[pointwiseref]*(pwbdat$ul.rr)
   list(
     point = geom_point(aes(x=x,y=y, 
                            color=paste0("Pointwise ",as.character(100*(1-alpha)),"% CI")),

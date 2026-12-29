@@ -82,6 +82,7 @@ qgcomp.tobit.noboot <- function (f, data, expnms = NULL, q = 4, breaks = NULL, i
                                   weights = NULL, cluster = NULL, alpha = 0.05, left = -Inf, right = Inf, ...) 
 {
   #weights <- data[weights_name]
+  clusterexpr <- substitute(cluster)
   newform <- terms(f, data = data)
   hasintercept = as.logical(attr(newform, "intercept"))
   class(newform) <- "formula"
@@ -118,8 +119,17 @@ qgcomp.tobit.noboot <- function (f, data, expnms = NULL, q = 4, breaks = NULL, i
   
   environment(newform) <- list2env(list(qdata = qdata))
   
-  fit <- AER::tobit(formula = newform, data = qdata, weights = weights, left = left,
-                    right = right, ...)
+  # cluster may be a column name (bare or quoted) or a vector
+  clusterval <- eval(clusterexpr, data, parent.frame())
+  if (is.character(clusterval) && length(clusterval) == 1) clusterval <- data[[clusterval]]
+  if (is.null(clusterval)) {
+    fit <- AER::tobit(formula = newform, data = qdata, weights = weights, left = left,
+                      right = right, ...)
+  } else {
+    qdata$cluster__ <- clusterval
+    fit <- AER::tobit(formula = newform, data = qdata, weights = weights, left = left,
+                      right = right, cluster = cluster__, ...)
+  }
   fit[["family"]] = tobit()
   
   mod <- summary(fit)
@@ -161,7 +171,7 @@ qgcomp.tobit.noboot <- function (f, data, expnms = NULL, q = 4, breaks = NULL, i
 
   res <- .qgcomp_object(qx = qx, fit = fit, psi = estb, var.psi = seb^2,
                         covmat.psi = seb^2, ci = ci, coef = estb, var.coef = seb^2,
-                        covmat.coef = seb^2, ci.coef = ci, expnms = expnms, q = q,
+                        covmat.coef = covmat.coef, ci.coef = ci, expnms = expnms, q = q,
                         breaks = br, degree = 1, pos.psi = pos.psi, neg.psi = neg.psi,
                         pos.weights = sort(pos.weights, decreasing = TRUE), 
                         neg.weights = sort(neg.weights,decreasing = TRUE), 

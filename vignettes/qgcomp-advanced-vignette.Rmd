@@ -336,7 +336,7 @@ rr2 = qgcomp.multinomial.boot(
  q=4, 
  data = smallmetals, 
  B =2,  # set to higher values >200 in general usage
- MCSize=10000 # set to higher values in small samples
+ MCsize=10000 # set to higher values in small samples
  )
 
 summary(rr)

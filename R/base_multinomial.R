@@ -247,9 +247,9 @@ print.qgcompmultfit <- function(x, ...){
                     `Std. Error`=sqrt(x$var.coef), 
                     `Lower CI`=x$ci.coef[,1], 
                     `Upper CI`=x$ci.coef[,2], 
-                    `Z value`=x$Z, 
-                    `Pr(>|Z|)` = x$pvalues) 
-  printCoefmat(coeftable)
+                    `Z value`=x$zstat, 
+                    `Pr(>|Z|)` = x$pval) 
+  printCoefmat(coeftable, has.Pvalue=TRUE, cs.ind=1:2, tst.ind=5, signif.stars=FALSE)
 }
 
 #' Summarize gcompmultfit object
@@ -281,11 +281,11 @@ summary.qgcompmultfit <- function(object, ..., tests=NULL){
     cat("\nMixture slope parameters (Bootstrap CI):\n")
   coeftable = cbind(Estimate=object$coef, 
                     `Std. Error`=sqrt(object$var.coef), 
-                    `Lower CI`=(object$ci[,1]), 
-                    `Upper CI`=(object$ci[,2]), 
-                    `Z value`=object$Z, 
-                    `Pr(>|Z|)` = object$pvalues) 
-  printCoefmat(coeftable, P.values=FALSE, has.Pvalue=FALSE, cs.ind=c(1,2), tst.ind=NULL, na.print="")
+                    `Lower CI`=object$ci.coef[,1], 
+                    `Upper CI`=object$ci.coef[,2], 
+                    `Z value`=object$zstat, 
+                    `Pr(>|Z|)` = object$pval) 
+  printCoefmat(coeftable, has.Pvalue=TRUE, cs.ind=1:2, tst.ind=5, signif.stars=FALSE, na.print="")
   #cat("\nStandard errors\n")
   #printCoefmat(object$stderrs, P.values=FALSE, has.Pvalue=FALSE, cs.ind=c(1,2), tst.ind=NULL, na.print="")
   #cat("\nWald Z\n")

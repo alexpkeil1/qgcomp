@@ -340,12 +340,10 @@ split_data <- function(data,  cluster=NULL, prop.train=0.4){
 }
 
 .split.cluster.data <- function(data, cluster="id", prop.train=0.4){
-  clustids = sort(unique(data[[cluster]]))
-  trainidx = vector()
-  for(clust in clustids){
-    inclust = which(data[[cluster]] == clust)
-    trainidx = c(trainidx, sort(sample(inclust, round(length(inclust)*prop.train))))
-  }
+  # sample whole clusters, so that no cluster is in both sets
+  clustids = unique(data[[cluster]])
+  trainclust = clustids[sample.int(length(clustids), round(length(clustids)*prop.train))]
+  trainidx = which(data[[cluster]] %in% trainclust)
   valididx <- setdiff(seq_len(nrow(data)),trainidx)
   traindata <- data[trainidx,]
   validdata <- data[valididx,]
