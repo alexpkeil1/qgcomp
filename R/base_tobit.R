@@ -118,6 +118,7 @@ qgcomp.tobit.noboot <- function (f, data, expnms = NULL, q = 4, breaks = NULL, i
   }
   
   
+  cluster__ <- NULL # appease R CMD check: the value used is the column in qdata
   # cluster may be a column name (bare or quoted) or a vector
   clusterval <- eval(clusterexpr, data, parent.frame())
   if (is.character(clusterval) && length(clusterval) == 1) clusterval <- data[[clusterval]]

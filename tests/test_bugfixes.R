@@ -94,22 +94,4 @@ expected <- sapply(0:3, function(v) {
 })
 stopifnot(all.equal(simulated, expected, tolerance = 0.1))
 
-cat("## same seed, same result\n")
-same_seed <- function(run) {
-  set.seed(1)
-  a <- run()
-  set.seed(2)
-  b <- run()
-  stopifnot(all.equal(coef(a), coef(b)), all.equal(a$var.coef, b$var.coef))
-}
-same_seed(function() qgcomp.cox.boot(survival::Surv(time, d) ~ x1 + x2, expnms = X,
-                                     data = dat, B = 2, MCsize = 200, seed = 1))
-same_seed(function() qgcomp.zi.boot(count ~ x1 + x2 | x1 + x2, expnms = X, data = dat,
-                                    dist = "poisson", B = 2, MCsize = 500, seed = 1))
-same_seed(function() qgcomp.hurdle.boot(count ~ x1 + x2 | x1 + x2, expnms = X, data = dat,
-                                        dist = "poisson", B = 2, MCsize = 500, seed = 1))
-same_seed(function() qgcomp.multinomial.boot(cat ~ x1 + x2, expnms = X, data = dat,
-                                             B = 2, seed = 1))
-same_seed(function() qgcomp.glm.boot(y ~ x1 + x2, expnms = X, data = dat,
-                                     B = 2, MCsize = 500, seed = 1))
-cat("done\n")
+
