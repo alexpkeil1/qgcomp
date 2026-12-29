@@ -13,6 +13,17 @@ run <- function(bootseed) {
 }
 a <- run(1)
 b <- run(2)
+# should be the same
 stopifnot(all.equal(coef(a), coef(b)))
+
+
+
+run2 <- function(bootseed) {
+  set.seed(bootseed)
+  qgcomp.cox.boot(survival::Surv(time, d) ~ x1 + x2, expnms = c("x1", "x2"),
+                  data = dat, B = 2, MCsize = 200, seed = 1)
+}
+a <- run2(1)
+b <- run2(2)
 stopifnot(all.equal(a$var.psi, b$var.psi))
 cat("done\n")

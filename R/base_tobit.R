@@ -117,16 +117,18 @@ qgcomp.tobit.noboot <- function (f, data, expnms = NULL, q = 4, breaks = NULL, i
     br <- breaks
   }
   
-  environment(newform) <- list2env(list(qdata = qdata))
   
   # cluster may be a column name (bare or quoted) or a vector
   clusterval <- eval(clusterexpr, data, parent.frame())
   if (is.character(clusterval) && length(clusterval) == 1) clusterval <- data[[clusterval]]
+  if (!is.null(clusterval)) qdata$cluster__ <- clusterval
+  # AER::tobit looks up `data = qdata` in the formula environment, so this copy of
+  # qdata must be made after all columns have been added
+  environment(newform) <- list2env(list(qdata = qdata))
   if (is.null(clusterval)) {
     fit <- AER::tobit(formula = newform, data = qdata, weights = weights, left = left,
                       right = right, ...)
   } else {
-    qdata$cluster__ <- clusterval
     fit <- AER::tobit(formula = newform, data = qdata, weights = weights, left = left,
                       right = right, cluster = cluster__, ...)
   }
