@@ -640,7 +640,7 @@ modelbound.ee <- function(x, alpha=0.05, pwonly=FALSE){
   # rather than the bootstrap distribution
   coef_boot <- t(.rmvnorm(5000, coef_fixed, coef_vcov))
   ypred <- t(designmat %*% coef_boot)
-  py <- as.numeric(designmat %*% coef(x))
+  py <- as.numeric(designmat %*% coef(x)) # already on the link scale
   ycovmat <- cov(ypred) # covariance at specific value of emmval
   pw_vars <- diag(ycovmat)
   
@@ -663,8 +663,8 @@ modelbound.ee <- function(x, alpha=0.05, pwonly=FALSE){
   }
   res = switch(link,
                identity = .modelwise.lin(x$q, py, sqrt(pw_vars), alpha, ll, ul),
-               log = .modelwise.log(x$q, log(py), sqrt(pw_vars), alpha, ll, ul),
-               logit = .modelwise.logit(x$q, .logit(py), sqrt(pw_vars), alpha, ll, ul)
+               log = .modelwise.log(x$q, py, sqrt(pw_vars), alpha, ll, ul),
+               logit = .modelwise.logit(x$q, py, sqrt(pw_vars), alpha, ll, ul)
                #zi = .modelwise.zi(x$q, py, NULL, alpha, ll, ul, bootY)
   )
   fix = which(names(res)=="hx")

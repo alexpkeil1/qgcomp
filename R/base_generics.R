@@ -165,12 +165,11 @@ anovaqgcompgee <- function(m1, m2, ...) {
     beta = coef(m1$fit)
     vbeta = vcov(m1$fit)
     df <- dim(mm1)[2] - dim(mm2)[2]
-    rbeta <- rep(1, length(beta))
-    rbeta[1:df] <- 0
-    beta0 <- rev(rbeta)
-    zeroidx <- beta0 == 0
-    V0 <- vbeta[zeroidx, zeroidx, drop = FALSE]
-    b0 <- beta[zeroidx]
+    # the extra terms of the larger model can be anywhere in its design matrix, so
+    # test the part of its linear predictor that is orthogonal to the smaller model
+    L <- t(qmmq[, ncol(mm2) + seq_len(df), drop = FALSE]) %*% mm1
+    V0 <- L %*% vbeta %*% t(L)
+    b0 <- L %*% beta
     #X2 <- as.numeric(t(b0) %*% ginv(V0) %*% b0) # MASS::ginv is not in the dependencies, reverting to solve
     X2 <- as.numeric(t(b0) %*% solve(V0) %*% b0)
     ev <- eigen(V0, only.values = TRUE)$values
